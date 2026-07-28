@@ -10,13 +10,21 @@ from ultralytics import YOLO
 
 MODEL_PATH = "models/yolov8n.pt"
 
-IMAGE_PATH = "uploads/sample.jpg"
+print()
+
+IMAGE_PATH = input("Enter Image Path : ").strip()
+
+print()
 
 OUTPUT_FOLDER = "outputs"
 
-OUTPUT_IMAGE = "detected_image.jpg"
+image_name = os.path.basename(IMAGE_PATH)
 
-CONFIDENCE = 0.50
+name, extension = os.path.splitext(image_name)
+
+OUTPUT_IMAGE = f"{name}_detected{extension}"
+
+CONFIDENCE = 0.30
 
 WINDOW_NAME = "Image Detection"
 print("=" * 60)
@@ -60,11 +68,9 @@ print("✅ Image Loaded")
 
 results = model(
     image,
-    classes=[0],
     conf=CONFIDENCE,
     verbose=False
 )
-
 print("✅ Detection Complete")
 # ==========================================
 # Prepare Output Image
@@ -72,14 +78,16 @@ print("✅ Detection Complete")
 
 annotated_image = image.copy()
 
-people_count = 0
+object_count = 0
+
+detected_objects = {}
 # ==========================================
 # Draw Detections
 # ==========================================
 
 for box in results[0].boxes:
 
-    people_count += 1
+    object_count += 1
 
     x1, y1, x2, y2 = map(
         int,
@@ -90,6 +98,17 @@ for box in results[0].boxes:
         box.conf[0]
     )
 
+    class_id = int(
+        box.cls[0]
+    )
+
+    class_name = model.names[class_id]
+
+    if class_name in detected_objects:
+        detected_objects[class_name] += 1
+    else:
+        detected_objects[class_name] = 1
+
     cv2.rectangle(
         annotated_image,
         (x1, y1),
@@ -98,7 +117,7 @@ for box in results[0].boxes:
         2
     )
 
-    label = f"Person {confidence*100:.1f}%"
+    label = f"{class_name} {confidence*100:.1f}%"
 
     cv2.putText(
         annotated_image,
@@ -114,7 +133,17 @@ for box in results[0].boxes:
 # Display Detection Summary
 # ==========================================
 
-print(f"👤 People Detected : {people_count}")
+print()
+print("=" * 40)
+print("Detection Summary")
+print("=" * 40)
+
+for name, count in detected_objects.items():
+    print(f"{name:<15} : {count}")
+
+print("-" * 40)
+print(f"Total Objects : {object_count}")
+print("=" * 40)
 # ==========================================
 # Save Output Image
 # ==========================================
